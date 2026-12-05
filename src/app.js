@@ -5,7 +5,10 @@ const cors = require("cors");
 
 const healthRoutes = require("./routes/health.routes");
 const authRoutes = require("./routes/auth.routes");
+const categoryRoutes = require("./routes/category.routes");
+
 const { protect } = require("./middleware/auth.middleware");
+const { authorize } = require("./middleware/role.middleware");
 
 const { notFound, errorHandler } = require("./middleware/error.middleware");
 
@@ -19,8 +22,7 @@ app.use(cookieParser());
 
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
-
-
+app.use("/api/categories", categoryRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
