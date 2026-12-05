@@ -1,11 +1,12 @@
 const User = require("../models/user.model");
-const { hashPassword } = require("../utils/password.utils");
+const { hashPassword, comparePassword } = require("../utils/password.utils");
+const jwt = require("jsonwebtoken");
 
 async function handleRegister(req, res) {
   try {
     const { name, email, role, password } = req.body;
 
-    if (!name || !email || !role || !password) {
+    if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
         message: "All field are required",
@@ -40,3 +41,58 @@ async function handleRegister(req, res) {
     });
   }
 }
+
+async function handleLogin(req, res) {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required",
+      });
+    }
+
+    const user = await User.findOne({ email }).select("+password");
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Invaild Email",
+      });
+    }
+
+    const isPasswordCorrect = await comparePassword(password, user.password);
+
+    if (!isPasswordCorrect) {
+      return res.status(401).json({
+        success: false,
+        message: "Invaild Password",
+      });
+    }
+
+    const token = jwt.sign(
+      { id: user._id, email: user.email },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "1d",
+      },
+    );
+
+    res.cookie("token", token);
+
+    res.status(201).json({
+      success: true,
+      message: "User Login Successfully",
+    });
+  } catch (err) {
+    console.error("Login Error:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+}
+
+module.exports = { handleRegister, handleLogin };

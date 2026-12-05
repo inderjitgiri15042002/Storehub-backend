@@ -5,4 +5,8 @@ const hashPassword = async (password) => {
   return bcrypt.hash(password, gensalt);
 };
 
-module.exports = { hashPassword };
+const comparePassword = async (password, hashPassword) => {
+  return bcrypt.compare(password, hashPassword);
+};
+
+module.exports = { hashPassword, comparePassword };
