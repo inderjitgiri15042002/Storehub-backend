@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { protect } = require("../middleware/auth.middleware");
+const { authorize } = require("../middleware/role.middleware");
 
 const {
   handleRegister,
@@ -15,6 +16,10 @@ router.get("/me", protect, (req, res) => {
     success: true,
     user: req.user,
   });
+});
+
+router.get("/admin-test", protect, authorize("admin"), (req, res) => {
+  res.json({ success: true, message: "Welcome, admin" });
 });
 
 module.exports = router;

@@ -1,7 +1,8 @@
 const jwt = require("jsonwebtoken");
 const ApiError = require("../utils/ApiError");
+const User = require("../models/user.model");
 
-const protect = (req, res, next) => {
+const protect = async (req, res, next) => {
   try {
     const token = req?.cookies?.token;
 
@@ -10,7 +11,14 @@ const protect = (req, res, next) => {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
+
+    const user = await User.findById(decoded.id).select("-password");
+
+    if (!user) {
+      return next(new ApiError(401, "User  Not Found"));
+    }
+
+    req.user = user;
     next();
   } catch (err) {
     return next(new ApiError(401, "Invalid or expired token"));
