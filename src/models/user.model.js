@@ -17,6 +17,7 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true,
+      select: false,
       minlength: [6, "Password must be at least 6 characters"],
     },
     role: {
