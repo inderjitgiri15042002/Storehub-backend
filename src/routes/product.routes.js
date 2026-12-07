@@ -1,7 +1,15 @@
 const express = require("express");
 const router = express.Router();
-const { createProduct } = require("../controllers/product.controller");
+const {
+  createProduct,
+  getProducts,
+  getProduct,
+} = require("../controllers/product.controller");
+const { authorize } = require("../middleware/role.middleware");
 
-router.post("/", createProduct);
+router.get("/", getProducts);
+router.get("/:id", getProduct);
+
+router.post("/", authorize("admin"), createProduct);
 
 module.exports = router;
