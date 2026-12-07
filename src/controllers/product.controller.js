@@ -43,6 +43,13 @@ const createProduct = async (req, res, next) => {
 
 const getProducts = async (req, res, next) => {
   try {
+    const { search, category, minPrice, maxPrice, sort, page, limit } =
+      req.query;
+
+    const results = await Product.find({
+      $text: { $search: q },
+    });
+
     const products = await Product.find().populate("category", "name slug");
     res.status(200).json({ success: true, count: products.length, products });
   } catch (err) {
@@ -76,14 +83,7 @@ const updateProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    if (!mongoose.isValidObjectId(id)) {
-      return next(new ApiError(400, "Invalid product ID"));
-    }
-
     if (req.body.category) {
-      if (!mongoose.isValidObjectId(req.body.category)) {
-        return next(new ApiError(400, "Invalid category ID"));
-      }
       const categoryExists = await Category.findById(req.body.category);
       if (!categoryExists) {
         return next(new ApiError(404, "Category not found"));
@@ -108,10 +108,6 @@ const updateProduct = async (req, res, next) => {
 const deleteProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
-
-    if (!mongoose.isValidObjectId(id)) {
-      return next(new ApiError(400, "Invalid product ID"));
-    }
 
     const product = await Product.findByIdAndDelete(id);
     if (!product) {
