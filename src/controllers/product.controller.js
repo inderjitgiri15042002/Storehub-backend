@@ -43,15 +43,45 @@ const createProduct = async (req, res, next) => {
 
 const getProducts = async (req, res, next) => {
   try {
-    const { search, category, minPrice, maxPrice, sort, page, limit } =
-      req.query;
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
 
-    const results = await Product.find({
-      $text: { $search: q },
+    const filter = {};
+
+    if (req.query.search) {
+      filter.name = { $regex: req.query.search, $options: "i" };
+    }
+
+    if (req.query.category) {
+      filter.category = req.query.category;
+    }
+
+    if (req.query.minPrice) {
+      filter.price = { $gte: Number(req.query.minPrice) };
+    }
+
+    if (req.query.maxPrice) {
+      filter.price = { ...filter.price, $lte: Number(req.query.maxPrice) };
+    }
+
+    const sort = req.query.sort || "-createdAt";
+
+    const products = await Product.find(filter)
+      .populate("category", "name slug")
+      .sort(sort)
+      .skip(skip)
+      .limit(limit);
+
+    const total = await Product.countDocuments(filter);
+
+    res.status(200).json({
+      success: true,
+      total,
+      page,
+      pages: Math.ceil(total / limit),
+      products,
     });
-
-    const products = await Product.find().populate("category", "name slug");
-    res.status(200).json({ success: true, count: products.length, products });
   } catch (err) {
     next(err);
   }
