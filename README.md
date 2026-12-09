@@ -16,8 +16,8 @@ A production-style e-commerce REST API built with Node.js, Express and MongoDB.
 - [x] Product management (admin)
 - [x] Search, filter, sort, pagination
 - [x] Centralized error handling
-- [ ] Shopping cart (in progress)
-- [ ] Orders
+- [x] Shopping cart
+- [x] Orders
 - [ ] Payments
 - [ ] Image upload
 
