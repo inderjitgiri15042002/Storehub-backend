@@ -125,4 +125,25 @@ async function getMyOrders(req, res) {
   }
 }
 
-module.exports = { createOrder, getMyOrders };
+async function getAllOrders(req, res) {
+  try {
+    // Fetch all orders
+    const orders = await Order.find({});
+
+    return res.status(200).json({
+      success: true,
+      message: "All orders fetched successfully",
+      totalOrders: orders.length,
+      orders,
+    });
+  } catch (err) {
+    console.error("Get All Orders Error:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+}
+
+module.exports = { createOrder, getMyOrders, getAllOrders };
