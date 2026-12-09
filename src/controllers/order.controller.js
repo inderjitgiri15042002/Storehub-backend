@@ -103,4 +103,26 @@ async function createOrder(req, res) {
   }
 }
 
-module.exports = { createOrder };
+async function getMyOrders(req, res) {
+  try {
+    const userId = req.user._id;
+
+    // Find all orders belonging to the logged-in user
+    const orders = await Order.find({ user: userId });
+
+    return res.status(200).json({
+      success: true,
+      message: "Orders fetched successfully",
+      totalOrders: orders.length,
+      orders,
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      err: err.stack,
+    });
+  }
+}
+
+module.exports = { createOrder, getMyOrders };
