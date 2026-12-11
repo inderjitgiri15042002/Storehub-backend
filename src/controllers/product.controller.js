@@ -150,10 +150,18 @@ const deleteProduct = async (req, res, next) => {
   }
 };
 
+const uploadProductImage = async (req, res, next) => {
+  try {
+    console.log("Hello");
+    console.log(req.files);
+  } catch (err) {}
+};
+
 module.exports = {
   createProduct,
   getProducts,
   getProduct,
   updateProduct,
   deleteProduct,
+  uploadProductImage,
 };

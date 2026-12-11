@@ -5,7 +5,7 @@ const notFound = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, next) => {
-  const statuscode = err.statusCode || 5000;
+  const statuscode = err.statusCode || 500;
 
   res.status(statuscode).json({
     message: err.message,
