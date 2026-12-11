@@ -12,8 +12,7 @@ const {
 const { protect } = require("../middleware/auth.middleware");
 const { authorize } = require("../middleware/role.middleware");
 
-const multer = require("multer");
-const upload = multer({ dest: "../uploads/" });
+const uploadImages = require("../middleware/upload.middleware");
 
 router.get("/", getProducts);
 router.get("/:id", getProduct);
@@ -21,9 +20,9 @@ router.get("/:id", getProduct);
 router.post("/", protect, authorize("admin"), createProduct);
 router.post(
   "/:id/images",
-  upload.array("photos", 12),
   protect,
   authorize("admin"),
+  uploadImages,
   uploadProductImage,
 );
 router.put("/:id", protect, authorize("admin"), updateProduct);

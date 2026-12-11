@@ -1,42 +1,26 @@
 const multer = require("multer");
-const ApiError = require("../utils/ApiError");
-
-const storage = multer.memoryStorage();
-
-const fileFilter = (req, file, cb) => {
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new ApiError(400, "Only JPEG, PNG and WebP images are allowed"));
-  }
-};
 
 const upload = multer({
-  storage,
-  fileFilter,
+  storage: multer.memoryStorage(),
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+    ];
+
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only JPEG, PNG, AVIF and WebP images are allowed"));
+    }
+  },
   limits: {
     fileSize: 2 * 1024 * 1024,
   },
 });
 
-const uploadImages = (req, res, next) => {
-  upload.array("images", 5)(req, res, (err) => {
-    if (err instanceof multer.MulterError) {
-      if (err.code === "LIMIT_FILE_SIZE") {
-        return next(new ApiError(400, "Image size must not exceed 2 MB"));
-      }
-
-      return next(new ApiError(400, err.message));
-    }
-
-    if (err) {
-      return next(err);
-    }
-
-    next();
-  });
-};
+const uploadImages = upload.array("images", 5);
 
 module.exports = uploadImages;

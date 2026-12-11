@@ -3,6 +3,8 @@ const ApiError = require("../utils/ApiError");
 const Product = require("../models/product.model");
 const Category = require("../models/category.model");
 
+const uploadToCloudinary = require("../utils/uploadToCloudinary");
+
 const createProduct = async (req, res, next) => {
   try {
     const { name, description, price, stock, category, images } = req.body;
@@ -152,9 +154,32 @@ const deleteProduct = async (req, res, next) => {
 
 const uploadProductImage = async (req, res, next) => {
   try {
-    console.log("Hello");
-    console.log(req.files);
-  } catch (err) {}
+    const product = await Product.findById(req.params.id);
+
+    if (!product) {
+      return next(new ApiError(404, "Product not found"));
+    }
+
+    if (!req.files || req.files.length === 0) {
+      return next(new ApiError(400, "Please upload at least one image"));
+    }
+
+    const imageUrls = await Promise.all(
+      req.files.map((file) => uploadToCloudinary(file.buffer)),
+    );
+
+    product.images.push(...imageUrls);
+
+    await product.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Images uploaded successfully",
+      product,
+    });
+  } catch (err) {
+    next(err);
+  }
 };
 
 module.exports = {
