@@ -1,54 +1,46 @@
-const Razorpay = require("../config/razorpay");
-const Order = require("../models/order.model");
 const crypto = require("crypto");
+const mongoose = require("mongoose");
+const razorpay = require("../config/razorpay");
+const Order = require("../models/order.model");
+const ApiError = require("../utils/ApiError");
 
-// CREATE RAZORPAY ORDER
 const createPayment = async (req, res, next) => {
   try {
     const { orderId } = req.body;
-    const userId = req.user._id;
 
-    // Find order belonging to logged-in user
-    const order = await Order.findOne({
-      _id: orderId,
-      user: userId,
-    });
+    if (!mongoose.isValidObjectId(orderId)) {
+      return next(new ApiError(400, "Invalid order ID"));
+    }
+
+    const order = await Order.findOne({ _id: orderId, user: req.user._id });
 
     if (!order) {
-      return res.status(404).json({
-        message: "Order not found",
-      });
+      return next(new ApiError(404, "Order not found"));
     }
 
     if (order.paymentStatus === "paid") {
-      return res.status(400).json({
-        message: "Order is already paid",
-      });
+      return next(new ApiError(400, "Order already paid"));
     }
 
-    // Amount must come from database
-    const amount = Math.round(Number(order.totalAmount) * 100);
+    if (order.status === "cancelled" || order.status === "delivered") {
+      return next(new ApiError(400, "This order cannot be paid"));
+    }
 
+    const amount = Math.round(order.totalPrice * 100);
     if (!Number.isSafeInteger(amount) || amount <= 0) {
-      return res.status(400).json({
-        message: "Invalid order amount",
-      });
+      return next(new ApiError(400, "Invalid order amount"));
     }
 
-    // Create Razorpay order
-    const razorpayOrder = await Razorpay.orders.create({
+    const razorpayOrder = await razorpay.orders.create({
       amount,
       currency: "INR",
       receipt: order._id.toString(),
     });
 
-    // Save Razorpay order ID in MongoDB
     order.razorpayOrderId = razorpayOrder.id;
-    order.paymentStatus = "pending";
-
     await order.save();
 
-    return res.status(201).json({
+    res.status(201).json({
       success: true,
       message: "Payment order created successfully",
       key: process.env.RAZORPAY_KEY_ID,
@@ -57,106 +49,53 @@ const createPayment = async (req, res, next) => {
       currency: razorpayOrder.currency,
       orderId: order._id,
     });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    next(err);
   }
 };
 
-// VERIFY RAZORPAY PAYMENT
 const verifyPayment = async (req, res, next) => {
   try {
-    const {
-      orderId,
-      razorpay_payment_id,
-      razorpay_order_id,
-      razorpay_signature,
-    } = req.body;
+    const { orderId, razorpay_payment_id, razorpay_signature } = req.body;
 
-    const userId = req.user._id;
+    if (
+      !mongoose.isValidObjectId(orderId) ||
+      !razorpay_payment_id ||
+      !razorpay_signature
+    ) {
+      return next(new ApiError(400, "Missing payment details"));
+    }
 
-    // Find user's order
-    const order = await Order.findOne({
-      _id: orderId,
-      user: userId,
-    });
-
+    const order = await Order.findOne({ _id: orderId, user: req.user._id });
     if (!order) {
-      return res.status(404).json({
-        message: "Order not found",
-      });
+      return next(new ApiError(404, "Order not found"));
     }
 
     if (order.paymentStatus === "paid") {
-      return res.status(400).json({
-        message: "Order is already paid",
-      });
+      return next(new ApiError(400, "Order already paid"));
     }
 
-    // Ensure Razorpay order belongs to this database order
-    if (!order.razorpayOrderId || order.razorpayOrderId !== razorpay_order_id) {
-      return res.status(400).json({
-        message: "Invalid Razorpay order",
-      });
-    }
-
-    // Generate expected signature
     const expectedSignature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-      .update(`${order.razorpayOrderId}|${razorpay_payment_id}`)
+      .update(order.razorpayOrderId + "|" + razorpay_payment_id)
       .digest("hex");
 
-    // Compare signatures safely
-    const expectedBuffer = Buffer.from(expectedSignature, "hex");
-
-    const receivedBuffer = Buffer.from(razorpay_signature, "hex");
-
-    if (
-      expectedBuffer.length !== receivedBuffer.length ||
-      !crypto.timingSafeEqual(expectedBuffer, receivedBuffer)
-    ) {
-      return res.status(400).json({
-        message: "Payment signature verification failed",
-      });
-    }
-
-    // Fetch actual payment from Razorpay
-    const payment = await Razorpay.payments.fetch(razorpay_payment_id);
-
-    // Verify payment belongs to the expected order
-    const expectedAmount = Math.round(Number(order.totalAmount) * 100);
-
-    if (
-      payment.order_id !== order.razorpayOrderId ||
-      payment.amount !== expectedAmount ||
-      payment.currency !== "INR"
-    ) {
-      return res.status(400).json({
-        message: "Payment details do not match",
-      });
-    }
-
-    // Only mark paid when payment is captured
-    if (payment.status !== "captured") {
-      return res.status(400).json({
-        message: "Payment is not captured yet",
-      });
+    if (expectedSignature !== razorpay_signature) {
+      return next(new ApiError(400, "Payment verification failed"));
     }
 
     order.paymentStatus = "paid";
-
+    order.status = "paid";
     await order.save();
 
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
       message: "Payment verified successfully",
       paymentStatus: order.paymentStatus,
     });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    next(err);
   }
 };
 
-module.exports = {
-  createPayment,
-  verifyPayment,
-};
+module.exports = { createPayment, verifyPayment };

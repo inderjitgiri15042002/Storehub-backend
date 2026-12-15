@@ -157,7 +157,7 @@ async function updateOrderStatus(req, res) {
       {
         new: true,
         runValidators: true,
-      }
+      },
     );
 
     if (!updatedOrder) {
