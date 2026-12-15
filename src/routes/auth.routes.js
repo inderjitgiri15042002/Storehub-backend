@@ -6,10 +6,12 @@ const { authorize } = require("../middleware/role.middleware");
 const {
   handleRegister,
   handleLogin,
+  logout,
 } = require("../controllers/auth.controller");
 
 router.post("/register", handleRegister);
 router.post("/login", handleLogin);
+router.post("/logout", logout);
 
 router.get("/me", protect, (req, res) => {
   res.status(200).json({
